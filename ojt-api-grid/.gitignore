@@ -1,0 +1,13 @@
+# 빌드 결과물
+target/
+
+# 이클립스 개인 설정
+.settings/
+.classpath
+.project
+.factorypath
+
+# 맥 시스템 파일
+.DS_Store
+
+Users/
