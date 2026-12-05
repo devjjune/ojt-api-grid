@@ -1,5 +1,8 @@
 package study.weather.service.impl;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import javax.annotation.Resource;
 
 import org.egovframe.rte.fdl.cmmn.EgovAbstractServiceImpl;
@@ -7,8 +10,15 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import study.weather.model.WetherReqVO;
 import study.weather.model.WetherResultVO;
+import study.weather.model.WetherVO;
 import study.weather.service.WetherService;
 
 /**
@@ -30,14 +40,17 @@ public class WetherServiceImpl extends EgovAbstractServiceImpl implements Wether
 	@Resource(name = "restTemplate")
 	private RestTemplate restTemplate;
 	
+	 private final ObjectMapper mapper = new ObjectMapper();
+	    
 	/**
 	 * 기상 정보를 조회한다. 
 	 * 
 	 * @param wetherReqVO 시작일, 종료일, 관측소 번호, 조회 페이지 번호
 	 * @return 현재 페이지 목록과 전체 데이터 수
+	 * @throws JsonProcessingException 
 	 */
 	@Override
-	public WetherResultVO selectListWether(WetherReqVO wetherReqVO) {
+	public WetherResultVO selectListWether(WetherReqVO wetherReqVO) throws JsonProcessingException {
 		
 		String apiUrl = buildApiUrl(wetherReqVO);
 		String jsonResponse = callApi(apiUrl);
@@ -98,10 +111,51 @@ public class WetherServiceImpl extends EgovAbstractServiceImpl implements Wether
 	 * 
 	 * @param jsonResponse 응답 JSON 문자열
 	 * @return 현재 페이지 목록과 전체 데이터 수
+	 * @throws JsonProcessingException 응답이 올바른 JSON이 아닐 때
 	 */
-	private WetherResultVO createResult(String jsonResponse) {
-		// TODO 응답 해석 구현
-		
-		return new WetherResultVO();
+	private WetherResultVO createResult(String jsonResponse) throws JsonProcessingException {
+	    
+        WetherResultVO wetherResultVO = new WetherResultVO();
+        List<WetherVO> wethers = new ArrayList<>();
+		JsonNode root = mapper.readTree(jsonResponse);
+	    
+		String resultCode = root.path("response").path("header").path("resultCode").asText();
+	    
+	    int allCo = root.path("response").path("body").path("totalCount").asInt();
+	    
+	    JsonNode item = root.path("response").path("body").path("items").path("item");
+	    for (JsonNode wether : item) {
+	    	WetherVO wetherVO = new WetherVO();
+	    	
+	    	wetherVO.setObsrDe(wether.path("tm").asText());
+	    	wetherVO.setObsrvtNm(wether.path("stnNm").asText());
+	    	wetherVO.setAvrgTmprt(parseDoubleOrNull(wether.path("avgTa")));
+	    	wetherVO.setLwetTmprt(parseDoubleOrNull(wether.path("minTa")));
+	    	wetherVO.setTopTmprt(parseDoubleOrNull(wether.path("maxTa")));
+	    	wetherVO.setRnfl(parseDoubleOrNull(wether.path("sumRn")));
+	    	wetherVO.setAvrgPblmrl(parseDoubleOrNull(wether.path("avgWs")));
+	    	wetherVO.setAvrgPartnHd(parseDoubleOrNull(wether.path("avgRhm")));
+	    	
+	    	wethers.add(wetherVO);
+	    }
+	    
+	    wetherResultVO.setWetherList(wethers);
+	    wetherResultVO.setAllCo(allCo);
+	    //TODO resultCode가 00이 아니면 예외 처리
+	    
+		return wetherResultVO;
+	}
+	
+	/**
+	 * 노드가 비었거나, JSON null이거나, 글자가 비었으면 null로 변환한다.
+	 * 
+	 * @param node 개별 날짜 노드에서 꺼낸 값 노드
+	 * @return Double로 변환한 값, 없으면 null
+	 */
+	private Double parseDoubleOrNull(JsonNode node) {
+		if (node.isMissingNode() || node.isNull() || node.asText().isEmpty()) {
+			return null;
+		}
+		return node.asDouble();
 	}
 }

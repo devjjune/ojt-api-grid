@@ -6,6 +6,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+
 import study.weather.model.WetherReqVO;
 import study.weather.model.WetherResultVO;
 import study.weather.service.WetherService;
@@ -32,7 +34,7 @@ public class WetherController {
 	 */
 	@RequestMapping("/list")
 	@ResponseBody
-	public WetherResultVO selectListWether(WetherReqVO wetherReqVO) {
+	public WetherResultVO selectListWether(WetherReqVO wetherReqVO) throws JsonProcessingException{
 		
 		return wetherService.selectListWether(wetherReqVO);
 	}
