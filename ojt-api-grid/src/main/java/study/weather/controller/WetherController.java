@@ -6,8 +6,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-
 import study.weather.model.WetherReqVO;
 import study.weather.model.WetherResultVO;
 import study.weather.service.WetherService;
@@ -22,20 +20,21 @@ import study.weather.service.WetherService;
 @Controller
 @RequestMapping("/weather")
 public class WetherController {
-	
+
 	@Resource(name = "wetherService")
 	private WetherService wetherService;
-	
+
 	/**
 	 * 서비스로부터 결과 VO를 받아 JSON으로 화면에 반환. 주소: /weather/list
 	 * 
 	 * @param wetherReqVO 조회 시작 날짜, 종료 날짜, 관측소 번호, 페이지 번호
 	 * @return 응답 VO
+	 * @throws Exception 호출, 응답 파싱, 결과 코드 오류 시
 	 */
 	@RequestMapping("/list")
 	@ResponseBody
-	public WetherResultVO selectListWether(WetherReqVO wetherReqVO) throws JsonProcessingException{
-		
+	public WetherResultVO selectListWether(WetherReqVO wetherReqVO) throws Exception {
+
 		return wetherService.selectListWether(wetherReqVO);
 	}
 }

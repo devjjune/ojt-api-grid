@@ -1,7 +1,5 @@
 package study.weather.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-
 import study.weather.model.WetherReqVO;
 import study.weather.model.WetherResultVO;
 
@@ -18,7 +16,7 @@ public interface WetherService {
 	 * 
 	 * @param wetherReqVO 시작일, 종료일, 관측소 번호, 조회 페이지 번호
 	 * @return 현재 페이지 목록과 전체 데이터 수
-	 * @throws JsonProcessingException 
+	 * @throws Exception 호출, 응답 파싱, 결과 코드 오류 시
 	 */
-	WetherResultVO selectListWether(WetherReqVO wetherReqVO) throws JsonProcessingException;
+	WetherResultVO selectListWether(WetherReqVO wetherReqVO) throws Exception;
 }

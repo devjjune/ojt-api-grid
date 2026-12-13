@@ -8,11 +8,10 @@ import javax.annotation.Resource;
 import org.egovframe.rte.fdl.cmmn.EgovAbstractServiceImpl;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -31,121 +30,134 @@ import study.weather.service.WetherService;
  */
 @Service("wetherService")
 public class WetherServiceImpl extends EgovAbstractServiceImpl implements WetherService {
-	
+
 	private static final String ENDPOINT = "http://apis.data.go.kr/1360000/AsosDalyInfoService/getWthrDataList";
-	
+
 	@Value("${wether.api.key}")
 	private String apiKey;
-	
+
 	@Resource(name = "restTemplate")
 	private RestTemplate restTemplate;
-	
-	 private final ObjectMapper mapper = new ObjectMapper();
-	    
+
+	private final ObjectMapper mapper = new ObjectMapper();
+
 	/**
-	 * 기상 정보를 조회한다. 
+	 * 기상 정보를 조회한다.
 	 * 
 	 * @param wetherReqVO 시작일, 종료일, 관측소 번호, 조회 페이지 번호
 	 * @return 현재 페이지 목록과 전체 데이터 수
-	 * @throws JsonProcessingException 
+	 * @throws Exception 호출, 응답 파싱, 결과 코드 오류 시
 	 */
 	@Override
-	public WetherResultVO selectListWether(WetherReqVO wetherReqVO) throws JsonProcessingException {
-		
+	public WetherResultVO selectListWether(WetherReqVO wetherReqVO) throws Exception {
+
 		String apiUrl = buildApiUrl(wetherReqVO);
 		String jsonResponse = callApi(apiUrl);
 		WetherResultVO wetherResultVO = createResult(jsonResponse);
-		
+
 		return wetherResultVO;
-		
 	}
-	
+
 	/**
-	 * wetherReqVO 안의 값과 고정 파라미터로 API 요청 URL을 만들어 돌려준다. 
+	 * wetherReqVO 안의 값과 고정 파라미터로 API 요청 URL을 만들어 돌려준다.
 	 * 
 	 * @param wetherReqVO 시작일, 종료일, 관측소 번호, 조회 페이지 번호
 	 * @return API 요청 URL
 	 */
 	private String buildApiUrl(WetherReqVO wetherReqVO) {
-		
+
 		int pgeNo = wetherReqVO.getPgeNo();
-		
+
 		if (pgeNo < 1) {
 			pgeNo = 1;
 		}
-		
+
 		StringBuilder apiUrl = new StringBuilder();
-		apiUrl.append(ENDPOINT)
-			.append("?serviceKey=" + apiKey)
-			.append("&pageNo=" + pgeNo)
-			.append("&numOfRows=10")
-			.append("&dataType=JSON")
-			.append("&dataCd=ASOS")
-			.append("&dateCd=DAY")
-			.append("&startDt=" + wetherReqVO.getBgnde())
-			.append("&endDt=" + wetherReqVO.getEndde())
-			.append("&stnIds=" + wetherReqVO.getObsrvtNo());
-		
-		egovLogger.debug("기상청 API URL: {}", apiUrl.toString());
-			
+		apiUrl.append(ENDPOINT).append("?serviceKey=" + apiKey).append("&pageNo=" + pgeNo).append("&numOfRows=10")
+				.append("&dataType=JSON").append("&dataCd=ASOS").append("&dateCd=DAY")
+				.append("&startDt=" + wetherReqVO.getBgnde()).append("&endDt=" + wetherReqVO.getEndde())
+				.append("&stnIds=" + wetherReqVO.getObsrvtNo());
+
+		egovLogger.debug("기상청 API 요청: 시작일={}, 종료일={}, 관측소={}, 페이지={}",
+		        wetherReqVO.getBgnde(), wetherReqVO.getEndde(), wetherReqVO.getObsrvtNo(), pgeNo);
+
 		return apiUrl.toString();
 	}
-	
+
 	/**
-	 * API URL로 기상청 API를 호출해서 응답 JSON 문자열을 돌려준다. 
+	 * API URL로 기상청 API를 호출해서 응답 JSON 문자열을 돌려준다.
 	 * 
 	 * @param apiUrl API 요청 URL
 	 * @return 응답 JSON 문자열
+	 * @throws Exception 호출 실패 시
 	 */
-	private String callApi(String apiUrl) {
-		
-		String jsonResponse = restTemplate.getForObject(apiUrl, String.class);
-		
-		egovLogger.debug("기상청 API 응답: {}", jsonResponse);
-		
-		return jsonResponse;
+	private String callApi(String apiUrl) throws Exception {
+		try {
+			String jsonResponse = restTemplate.getForObject(apiUrl, String.class);
+
+			egovLogger.debug("기상청 API 응답: {}", jsonResponse);
+
+			return jsonResponse;
+		} catch (RestClientException e) {
+			egovLogger.error("기상청 API 호출 실패", e);
+			throw processException("fail.wether.api", e);
+		}
 	}
-	
+
 	/**
-	 * 한 페이지의 목록을 WetherResultVO에 담아 totalCount와 함께 돌려준다. 
+	 * 한 페이지의 목록을 WetherResultVO에 담아 totalCount와 함께 돌려준다.
 	 * 
 	 * @param jsonResponse 응답 JSON 문자열
 	 * @return 현재 페이지 목록과 전체 데이터 수
-	 * @throws JsonProcessingException 응답이 올바른 JSON이 아닐 때
+	 * @throws Exception 응답이 올바른 JSON이 아닐 때, 결과 코드가 정상이 아닐 때
 	 */
-	private WetherResultVO createResult(String jsonResponse) throws JsonProcessingException {
-	    
-        WetherResultVO wetherResultVO = new WetherResultVO();
-        List<WetherVO> wethers = new ArrayList<>();
-		JsonNode root = mapper.readTree(jsonResponse);
-	    
+	private WetherResultVO createResult(String jsonResponse) throws Exception {
+
+		WetherResultVO wetherResultVO = new WetherResultVO();
+		List<WetherVO> wethers = new ArrayList<>();
+
+		JsonNode root;
+
+		try {
+
+			root = mapper.readTree(jsonResponse);
+
+		} catch (JsonProcessingException e) {
+
+			egovLogger.error("올바르지 않은 JSON 응답", e);
+			throw processException("fail.wether.api", e);
+		}
+
 		String resultCode = root.path("response").path("header").path("resultCode").asText();
-	    
-	    int allCo = root.path("response").path("body").path("totalCount").asInt();
-	    
-	    JsonNode item = root.path("response").path("body").path("items").path("item");
-	    for (JsonNode wether : item) {
-	    	WetherVO wetherVO = new WetherVO();
-	    	
-	    	wetherVO.setObsrDe(wether.path("tm").asText());
-	    	wetherVO.setObsrvtNm(wether.path("stnNm").asText());
-	    	wetherVO.setAvrgTmprt(parseDoubleOrNull(wether.path("avgTa")));
-	    	wetherVO.setLwetTmprt(parseDoubleOrNull(wether.path("minTa")));
-	    	wetherVO.setTopTmprt(parseDoubleOrNull(wether.path("maxTa")));
-	    	wetherVO.setRnfl(parseDoubleOrNull(wether.path("sumRn")));
-	    	wetherVO.setAvrgPblmrl(parseDoubleOrNull(wether.path("avgWs")));
-	    	wetherVO.setAvrgPartnHd(parseDoubleOrNull(wether.path("avgRhm")));
-	    	
-	    	wethers.add(wetherVO);
-	    }
-	    
-	    wetherResultVO.setWetherList(wethers);
-	    wetherResultVO.setAllCo(allCo);
-	    //TODO resultCode가 00이 아니면 예외 처리
-	    
+		if (!resultCode.equals("00")) {
+			egovLogger.error("기상청 API 결과 오류: resultCode={}", resultCode);
+			throw processException("fail.wether.api");
+		}
+
+		int allCo = root.path("response").path("body").path("totalCount").asInt();
+
+		JsonNode item = root.path("response").path("body").path("items").path("item");
+		for (JsonNode wether : item) {
+			WetherVO wetherVO = new WetherVO();
+
+			wetherVO.setObsrDe(wether.path("tm").asText());
+			wetherVO.setObsrvtNm(wether.path("stnNm").asText());
+			wetherVO.setAvrgTmprt(parseDoubleOrNull(wether.path("avgTa")));
+			wetherVO.setLwetTmprt(parseDoubleOrNull(wether.path("minTa")));
+			wetherVO.setTopTmprt(parseDoubleOrNull(wether.path("maxTa")));
+			wetherVO.setRnfl(parseDoubleOrNull(wether.path("sumRn")));
+			wetherVO.setAvrgPblmrl(parseDoubleOrNull(wether.path("avgWs")));
+			wetherVO.setAvrgPartnHd(parseDoubleOrNull(wether.path("avgRhm")));
+
+			wethers.add(wetherVO);
+		}
+
+		wetherResultVO.setWetherList(wethers);
+		wetherResultVO.setAllCo(allCo);
+
 		return wetherResultVO;
 	}
-	
+
 	/**
 	 * 노드가 비었거나, JSON null이거나, 글자가 비었으면 null로 변환한다.
 	 * 
