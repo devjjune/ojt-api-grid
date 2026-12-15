@@ -12,3 +12,7 @@ target/
 
 Users/
 *-local.properties
+bin/
+
+# API 키
+src/main/resources/properties/api-local.properties
