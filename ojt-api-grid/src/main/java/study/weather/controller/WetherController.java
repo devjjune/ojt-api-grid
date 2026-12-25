@@ -37,4 +37,10 @@ public class WetherController {
 
 		return wetherService.selectListWether(wetherReqVO);
 	}
+	
+	@RequestMapping("/view")
+	public String wetherView() {
+		
+		return "weather/wetherList";
+	}
 }
