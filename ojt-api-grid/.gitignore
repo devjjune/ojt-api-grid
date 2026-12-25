@@ -14,5 +14,6 @@ Users/
 *-local.properties
 bin/
 
-# API 키
+# 설정 파일 
 src/main/resources/properties/api-local.properties
+src/main/resources/properties/db-local.properties

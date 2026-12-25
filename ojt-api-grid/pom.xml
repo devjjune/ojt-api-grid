@@ -124,6 +124,7 @@
                 </exclusion>
             </exclusions>
         </dependency>
+        -->
 
         <dependency>
 		    <groupId>org.apache.commons</groupId>
@@ -137,6 +138,7 @@
             <version>8.0.33</version>
         </dependency>
 
+        <!--
         <dependency>
             <groupId>ojdbc</groupId>
             <artifactId>ojdbc</artifactId>
