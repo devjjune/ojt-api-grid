@@ -1,5 +1,45 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="study.weather.service.impl.WetherMapper">
+<mapper namespace="study.weather.mapper.WetherMapper">
+
+	<select id="selectWetherList" parameterType="study.weather.model.WetherReqVO" resultType="study.weather.model.WetherVO">
+		SELECT OBSR_DE AS obsrDe,
+			OBSRVT_NO AS obsrvtNo,
+			OBSRVT_NM AS obsrvtNm,
+			AVRG_TMPRT AS avrgTmprt,
+			LWET_TMPRT AS lwetTmprt,
+			TOP_TMPRT AS topTmprt,
+			RNFL AS rnfl,
+			AVRG_PBLMRL AS avrgPblmrl,
+			AVRG_PARTN_HD AS avrgPartnHd
+		FROM TB_WETHER
+		WHERE OBSR_DE BETWEEN #{bgnde} AND #{endde}
+		  AND OBSRVT_NO = #{obsrvtNo}
+		ORDER BY OBSR_DE ASC
+	</select>
+
+	<insert id="insertWether" parameterType="study.weather.model.WetherVO">
+		INSERT INTO TB_WETHER (
+			OBSR_DE,
+			OBSRVT_NO,
+			OBSRVT_NM,
+			AVRG_TMPRT,
+			LWET_TMPRT,
+			TOP_TMPRT,
+			RNFL,
+			AVRG_PBLMRL,
+			AVRG_PARTN_HD
+		) VALUES (
+			#{obsrDe},
+			#{obsrvtNo},
+			#{obsrvtNm},
+			#{avrgTmprt},
+			#{lwetTmprt},
+			#{topTmprt},
+			#{rnfl},
+			#{avrgPblmrl},
+			#{avrgPartnHd}
+		)
+	</insert>
 
 </mapper>

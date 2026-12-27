@@ -14,6 +14,9 @@ public class WetherVO {
 
     /** 관측소명 (API stnNm) */
     private String obsrvtNm;
+    
+    /** 관측소 번호 (3자리 이내 숫자, 예: 108, API stnIds) */
+    private String obsrvtNo;
 
     /** 평균 기온 (℃, API avgTa) */
     private Double avrgTmprt;
@@ -38,6 +41,9 @@ public class WetherVO {
 
     public String getObsrvtNm() { return obsrvtNm; }
     public void setObsrvtNm(String obsrvtNm) { this.obsrvtNm = obsrvtNm; }
+    
+    public String getObsrvtNo() { return obsrvtNo; }
+    public void setObsrvtNo(String obsrvtNo) { this.obsrvtNo = obsrvtNo; }
 
     public Double getAvrgTmprt() { return avrgTmprt; }
     public void setAvrgTmprt(Double avrgTmprt) { this.avrgTmprt = avrgTmprt; }
