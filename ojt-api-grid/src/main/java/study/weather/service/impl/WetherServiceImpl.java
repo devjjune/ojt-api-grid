@@ -15,6 +15,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import study.weather.mapper.WetherMapper;
 import study.weather.model.WetherReqVO;
 import study.weather.model.WetherResultVO;
 import study.weather.model.WetherVO;
@@ -41,19 +42,48 @@ public class WetherServiceImpl extends EgovAbstractServiceImpl implements Wether
 
 	private final ObjectMapper mapper = new ObjectMapper();
 
+	@Resource(name = "wetherMapper")
+	private WetherMapper wetherMapper;
+
 	/**
-	 * 기상 정보를 조회한다.
+	 * 기상 정보를 조회한다. DB에 있으면 DB에서, 없으면 기상청 API로 받아 저장한 뒤 돌려준다. 
 	 * 
 	 * @param wetherReqVO 시작일, 종료일, 관측소 번호, 조회 페이지 번호
-	 * @return 현재 페이지 목록과 전체 데이터 수
+	 * @return 기간 전체 목록과 전체 데이터 수
 	 * @throws Exception 호출, 응답 파싱, 결과 코드 오류 시
 	 */
 	@Override
 	public WetherResultVO selectListWether(WetherReqVO wetherReqVO) throws Exception {
 
+		List<WetherVO> wetherList = wetherMapper.selectWetherList(wetherReqVO);
+
+		if (!wetherList.isEmpty()) {
+			WetherResultVO wetherResultVO = new WetherResultVO();
+			wetherResultVO.setWetherList(wetherList);
+			wetherResultVO.setAllCo(wetherList.size());
+
+			return wetherResultVO;
+		}
+
+		return fetchAndSaveWether(wetherReqVO);
+	}
+	
+	/**
+	 * 기상청 API로 조회한 데이터를 DB에 저장하고 돌려준다.  
+	 * 
+	 * @param wetherReqVO 시작일, 종료일, 관측소 번호, 조회 페이지 번호
+	 * @return 기간 전체 목록과 전체 데이터 수
+	 * @throws Exception 호출, 응답 파싱, 결과 코드 오류 시
+	 */
+	private WetherResultVO fetchAndSaveWether(WetherReqVO wetherReqVO) throws Exception {
+		
 		String apiUrl = buildApiUrl(wetherReqVO);
 		String jsonResponse = callApi(apiUrl);
 		WetherResultVO wetherResultVO = createResult(jsonResponse);
+
+		for (WetherVO wether : wetherResultVO.getWetherList()) {
+			wetherMapper.insertWether(wether);
+		}
 
 		return wetherResultVO;
 	}
@@ -73,13 +103,13 @@ public class WetherServiceImpl extends EgovAbstractServiceImpl implements Wether
 		}
 
 		StringBuilder apiUrl = new StringBuilder();
-		apiUrl.append(ENDPOINT).append("?serviceKey=" + apiKey).append("&pageNo=" + pgeNo).append("&numOfRows=10")
+		apiUrl.append(ENDPOINT).append("?serviceKey=" + apiKey).append("&pageNo=" + pgeNo).append("&numOfRows=999")
 				.append("&dataType=JSON").append("&dataCd=ASOS").append("&dateCd=DAY")
 				.append("&startDt=" + wetherReqVO.getBgnde()).append("&endDt=" + wetherReqVO.getEndde())
 				.append("&stnIds=" + wetherReqVO.getObsrvtNo());
 
-		egovLogger.debug("기상청 API 요청: 시작일={}, 종료일={}, 관측소={}, 페이지={}",
-		        wetherReqVO.getBgnde(), wetherReqVO.getEndde(), wetherReqVO.getObsrvtNo(), pgeNo);
+		egovLogger.debug("기상청 API 요청: 시작일={}, 종료일={}, 관측소={}, 페이지={}", wetherReqVO.getBgnde(), wetherReqVO.getEndde(),
+				wetherReqVO.getObsrvtNo(), pgeNo);
 
 		return apiUrl.toString();
 	}
@@ -142,6 +172,7 @@ public class WetherServiceImpl extends EgovAbstractServiceImpl implements Wether
 
 			wetherVO.setObsrDe(wether.path("tm").asText());
 			wetherVO.setObsrvtNm(wether.path("stnNm").asText());
+		    wetherVO.setObsrvtNo(wether.path("stnId").asText());
 			wetherVO.setAvrgTmprt(parseDoubleOrNull(wether.path("avgTa")));
 			wetherVO.setLwetTmprt(parseDoubleOrNull(wether.path("minTa")));
 			wetherVO.setTopTmprt(parseDoubleOrNull(wether.path("maxTa")));
