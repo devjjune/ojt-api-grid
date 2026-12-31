@@ -39,22 +39,28 @@
 				name : 'obsrvtNm'
 			}, {
 				header : '평균 기온(℃)',
-				name : 'avrgTmprt'
+				name : 'avrgTmprt',
+				editor: 'text'
 			}, {
 				header : '최저 기온(℃)',
-				name : 'lwetTmprt'
+				name : 'lwetTmprt',
+				editor: 'text'
 			}, {
 				header : '최고 기온(℃)',
-				name : 'topTmprt'
+				name : 'topTmprt',
+				editor: 'text'
 			}, {
 				header : '일강수량(mm)',
-				name : 'rnfl'
+				name : 'rnfl',
+				editor: 'text'
 			}, {
 				header : '평균 풍속(m/s)',
-				name : 'avrgPblmrl'
+				name : 'avrgPblmrl',
+				editor: 'text'
 			}, {
 				header : '평균 상대 습도(%)',
-				name : 'avrgPartnHd'
+				name : 'avrgPartnHd',
+				editor: 'text'
 			} ]
 		});
 		
